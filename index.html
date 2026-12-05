@@ -1,0 +1,791 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Terrain Amiante</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1D6B58"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>[hidden]{display:none!important}
+/* Layout : appli terrain d'une colonne, gros boutons pour le pouce, feuilles d'édition qui montent du bas */
+:root{
+  --u:1px;
+  --bg:#EEF2F0; --surface:#FFFFFF; --sunk:#E3E9E6; --ink:#16211E; --muted:#56655F; --line:#CCD6D1;
+  --accent:#1D6B58; --accent-ink:#FFFFFF; --warn:#B86E00; --warn-soft:#FBEBD1; --danger:#B3261E; --danger-soft:#F9DEDB;
+  --ok:#2B7A4B; --ok-soft:#DCEFE3; --info-soft:#DCEBE6;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-head:"Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --r:calc(12*var(--u));
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1513; --surface:#172019; --sunk:#1F2925; --ink:#E6EEEA; --muted:#9AAAA3; --line:#2C3833;
+  --accent:#5CC0A2; --accent-ink:#0B1411; --warn:#F2AA3C; --warn-soft:#3A2C12; --danger:#F2867E; --danger-soft:#3D1D1A;
+  --ok:#6BCB91; --ok-soft:#163223; --info-soft:#1A2E28; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0F1513; --surface:#172019; --sunk:#1F2925; --ink:#E6EEEA; --muted:#9AAAA3; --line:#2C3833;
+  --accent:#5CC0A2; --accent-ink:#0B1411; --warn:#F2AA3C; --warn-soft:#3A2C12; --danger:#F2867E; --danger-soft:#3D1D1A;
+  --ok:#6BCB91; --ok-soft:#163223; --info-soft:#1A2E28; color-scheme:dark }
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:calc(16*var(--u))/1.45 var(--f-body);margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--accent)}
+.wrap{max-width:calc(720*var(--u));margin:0 auto;padding-left:max(calc(16*var(--u)),env(safe-area-inset-left,0px));padding-right:max(calc(16*var(--u)),env(safe-area-inset-right,0px));padding-block:calc(12*var(--u)) calc(120*var(--u))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--accent);color:var(--accent-ink);
+  padding-left:max(calc(16*var(--u)),env(safe-area-inset-left,0px));padding-right:max(calc(16*var(--u)),env(safe-area-inset-right,0px));padding-block:calc(10*var(--u))}
+.topin{max-width:calc(720*var(--u));margin:0 auto;display:flex;align-items:center;gap:calc(10*var(--u))}
+.topin h1{font:700 calc(22*var(--u))/1.1 var(--f-head);letter-spacing:.02em;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back{background:transparent;border:calc(1.5*var(--u)) solid currentColor;color:inherit;border-radius:calc(10*var(--u));padding:calc(6*var(--u)) calc(10*var(--u));font:inherit;font-weight:700}
+.zbtn{background:rgba(255,255,255,.18);border:0;color:inherit;border-radius:calc(8*var(--u));min-width:calc(40*var(--u));min-height:calc(36*var(--u));font:700 calc(15*var(--u)) var(--f-body);cursor:pointer}
+@media (max-width:400px){.status{max-width:92px;overflow:hidden;text-overflow:ellipsis}}
+.status{font-size:calc(13*var(--u));padding:calc(4*var(--u)) calc(9*var(--u));border-radius:calc(99*var(--u));background:rgba(255,255,255,.18);white-space:nowrap}
+.status.err{background:var(--danger);color:#fff}
+h2{font:700 calc(24*var(--u))/1.15 var(--f-head);letter-spacing:.02em;margin:calc(18*var(--u)) 0 calc(8*var(--u));text-wrap:balance}
+h3{font:700 calc(19*var(--u))/1.2 var(--f-head);letter-spacing:.02em;margin:0}
+.muted{color:var(--muted)}
+.small{font-size:calc(14*var(--u))}
+.eyebrow{font-size:calc(12*var(--u));letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.stack{display:flex;flex-direction:column;gap:calc(10*var(--u))}
+.row{display:flex;gap:calc(8*var(--u));flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border:calc(1*var(--u)) solid var(--line);border-radius:var(--r);padding:calc(14*var(--u));display:flex;flex-direction:column;gap:calc(6*var(--u));text-align:left;width:100%;font:inherit;color:inherit}
+button.card{cursor:pointer}
+button.card:active{transform:scale(.99)}
+.card .line1{display:flex;gap:calc(8*var(--u));align-items:baseline;justify-content:space-between}
+.big{display:flex;align-items:center;justify-content:center;gap:calc(8*var(--u));width:100%;min-height:calc(56*var(--u));border-radius:var(--r);border:0;background:var(--accent);color:var(--accent-ink);font:700 calc(18*var(--u)) var(--f-body);cursor:pointer}
+.big.alt{background:var(--surface);color:var(--accent);border:calc(2*var(--u)) solid var(--accent)}
+.btn{min-height:calc(44*var(--u));padding:calc(8*var(--u)) calc(14*var(--u));border-radius:calc(10*var(--u));border:calc(1.5*var(--u)) solid var(--line);background:var(--surface);color:var(--ink);font:700 calc(15*var(--u)) var(--f-body);cursor:pointer}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,label.chip:focus-within{outline:calc(3*var(--u)) solid var(--warn);outline-offset:calc(2*var(--u))}
+.chips{display:flex;flex-wrap:wrap;gap:calc(8*var(--u))}
+.chip{display:inline-flex;align-items:center;min-height:calc(44*var(--u));padding:calc(8*var(--u)) calc(13*var(--u));border-radius:calc(99*var(--u));border:calc(1.5*var(--u)) solid var(--line);background:var(--surface);color:var(--ink);font:700 calc(15*var(--u)) var(--f-body);cursor:pointer;user-select:none}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.warnsel[aria-pressed="true"]{background:var(--warn);border-color:var(--warn);color:#fff}
+.chip.dangersel[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:#fff}
+.chip.oksel[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.pill{display:inline-block;font-size:calc(13*var(--u));font-weight:700;padding:calc(3*var(--u)) calc(9*var(--u));border-radius:calc(99*var(--u));background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill.amiante{background:var(--danger-soft);color:var(--danger)}
+.pill.prelev{background:var(--warn-soft);color:var(--warn)}
+.pill.sans{background:var(--ok-soft);color:var(--ok)}
+.pill.doute{background:var(--info-soft);color:var(--accent)}
+.pill.nv{background:var(--warn-soft);color:var(--warn)}
+label.f{display:flex;flex-direction:column;gap:calc(6*var(--u));font-weight:700;font-size:calc(15*var(--u))}
+input[type=text],input[type=date],input[type=time],textarea,select{width:100%;min-height:calc(48*var(--u));padding:calc(10*var(--u)) calc(12*var(--u));border-radius:calc(10*var(--u));border:calc(1.5*var(--u)) solid var(--line);background:var(--surface);color:var(--ink);font:calc(16*var(--u)) var(--f-body)}
+textarea{min-height:calc(90*var(--u));resize:vertical}
+.tabs{display:flex;gap:calc(6*var(--u));background:var(--sunk);padding:calc(5*var(--u));border-radius:calc(12*var(--u));margin:calc(12*var(--u)) 0}
+.tabs button{flex:1;min-height:calc(44*var(--u));border:0;border-radius:calc(9*var(--u));background:transparent;color:var(--muted);font:700 calc(16*var(--u)) var(--f-body);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 calc(1*var(--u)) calc(3*var(--u)) rgba(0,0,0,.12)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(86*var(--u)),1fr));gap:calc(8*var(--u))}
+.thumbs button{padding:0;border:0;border-radius:calc(10*var(--u));overflow:hidden;aspect-ratio:1;max-width:100%;background:var(--sunk);cursor:pointer}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-add{display:flex;align-items:center;justify-content:center;gap:calc(8*var(--u));min-height:calc(56*var(--u));border-radius:var(--r);border:calc(2*var(--u)) dashed var(--accent);color:var(--accent);font-weight:700;cursor:pointer;background:var(--surface)}
+.photo-add input{position:absolute;width:calc(1*var(--u));height:calc(1*var(--u));opacity:0;pointer-events:none}
+.notice{background:var(--warn-soft);color:var(--ink);border-radius:var(--r);padding:calc(12*var(--u)) calc(14*var(--u));font-size:calc(15*var(--u))}
+.empty{border:calc(2*var(--u)) dashed var(--line);border-radius:var(--r);padding:calc(20*var(--u));text-align:center;color:var(--muted)}
+.sheet-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:calc(720*var(--u));max-height:94%;overflow-y:auto;border-radius:calc(18*var(--u)) calc(18*var(--u)) 0 0;
+  padding-left:max(calc(16*var(--u)),env(safe-area-inset-left,0px));padding-right:max(calc(16*var(--u)),env(safe-area-inset-right,0px));padding-block:0 calc(calc(24*var(--u)) + env(safe-area-inset-bottom,0px))}
+.sheet-head{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:calc(10*var(--u));padding:calc(14*var(--u)) 0 calc(10*var(--u));z-index:1;border-bottom:calc(1*var(--u)) solid var(--line);margin-bottom:calc(12*var(--u))}
+.sheet-head h3{flex:1}
+.sec{display:flex;flex-direction:column;gap:calc(10*var(--u));padding:calc(12*var(--u)) 0;border-bottom:calc(1*var(--u)) solid var(--line)}
+.sec:last-child{border-bottom:0}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(14*var(--u));padding:calc(16*var(--u))}
+.lightbox img{max-width:100%;max-height:75vh;border-radius:calc(10*var(--u))}
+.sum table{width:100%;border-collapse:collapse;font-size:calc(14*var(--u))}
+.sum th,.sum td{text-align:left;padding:calc(7*var(--u)) calc(6*var(--u));border-bottom:calc(1*var(--u)) solid var(--line);vertical-align:top}
+.sum th{font-size:calc(12*var(--u));letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(8*var(--u))}
+.kpi{background:var(--surface);border:calc(1*var(--u)) solid var(--line);border-radius:calc(10*var(--u));padding:calc(10*var(--u));text-align:center}
+.kpi b{display:block;font:700 calc(26*var(--u)) var(--f-head);font-variant-numeric:tabular-nums}
+.kpi span{font-size:calc(12*var(--u));color:var(--muted)}
+.fab{position:fixed;left:0;right:0;bottom:0;z-index:6;padding-left:max(calc(16*var(--u)),env(safe-area-inset-left,0px));padding-right:max(calc(16*var(--u)),env(safe-area-inset-right,0px));padding-block:calc(10*var(--u)) calc(calc(10*var(--u)) + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 30%)}
+.fab .big{max-width:calc(720*var(--u));margin:0 auto}
+.okmsg{background:var(--ok-soft);color:var(--ok);border-radius:var(--r);padding:calc(10*var(--u)) calc(12*var(--u));font-weight:700;font-size:calc(15*var(--u))}
+.tools{display:flex;flex-wrap:wrap;gap:calc(8*var(--u))}
+.tools .btn{flex:1 1 auto}
+@media (max-width:420px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<header class="top"><div class="topin">
+  <button class="back" id="backBtn" hidden>‹ Retour</button>
+  <h1 id="topTitle">Terrain Amiante</h1>
+  <button class="zbtn" id="zOut" type="button" aria-label="Réduire la taille">A−</button>
+  <button class="zbtn" id="zIn" type="button" aria-label="Agrandir la taille">A+</button>
+  <span class="status" id="saveStatus">…</span>
+</div></header>
+<main class="wrap" id="app">
+  <div class="empty" id="boot">Chargement de vos visites…</div>
+</main>
+<div class="fab" id="fab" hidden></div>
+<div id="layer"></div>
+
+<script>
+/* ---------- Stockage dans la tablette (IndexedDB), sans réseau ---------- */
+window.PHOTOS={}; var LOCAL_memoire=false;
+window.LOCAL=(function(){
+  let dbp=null, MEM=null; const DOCS=new Map(); const listeners=[];
+  function open(){ if(dbp) return dbp; dbp=new Promise((ok,ko)=>{ const r=indexedDB.open("terrain-amiante-hors-ligne",1); r.onupgradeneeded=()=>{ r.result.createObjectStore("docs"); r.result.createObjectStore("photos"); }; r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }); return dbp; }
+  async function base(){ if(MEM) return null; try{ if(!window.indexedDB) throw 0; return await Promise.race([open(),new Promise((_,ko)=>setTimeout(ko,2500))]); }catch(e){ MEM={docs:new Map(),photos:new Map()}; LOCAL_memoire=true; return null; } }
+  async function put(store,k,v){ const d=await base(); if(!d){ MEM[store].set(k,v); return; } return new Promise((ok,ko)=>{ const t=d.transaction(store,"readwrite"); t.objectStore(store).put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ko(t.error); }); }
+  async function del(store,k){ const d=await base(); if(!d){ MEM[store].delete(k); return; } return new Promise((ok,ko)=>{ const t=d.transaction(store,"readwrite"); t.objectStore(store).delete(k); t.oncomplete=()=>ok(); t.onerror=()=>ko(t.error); }); }
+  async function all(store){ const d=await base(); if(!d) return [...MEM[store].entries()]; return new Promise((ok,ko)=>{ const out=[]; const t=d.transaction(store,"readonly"); const c=t.objectStore(store).openCursor(); c.onsuccess=()=>{ const cur=c.result; if(cur){ out.push([cur.key,cur.value]); cur.continue(); } else ok(out); }; c.onerror=()=>ko(c.error); }); }
+  const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  function inColl(k,coll){ return k.startsWith(coll+"/") && k.indexOf("/",coll.length+1)<0; }
+  function snapOf(coll){ const docs=[]; DOCS.forEach((v,k)=>{ if(inColl(k,coll)) docs.push({id:k.slice(coll.length+1),data:()=>clone(v)}); }); return {docs,metadata:{fromCache:false}}; }
+  function emit(path){ listeners.forEach(l=>{ if(inColl(path,l.coll)) l.cb(snapOf(l.coll)); }); }
+  function photosOf(v){ return (v&&Array.isArray(v.photos))?v.photos:[]; }
+  function ref(path){ return { path,
+    get:async()=>{ const v=DOCS.get(path); return {exists:!!v,data:()=>clone(v)}; },
+    set:async d=>{ const v=clone(d); v.maj=new Date().toISOString(); DOCS.set(path,v); await put("docs",path,v); emit(path); },
+    update:async d=>{ const cur=DOCS.get(path); if(!cur){ const e=new Error("absent"); e.code="not_found"; throw e; } const v=Object.assign(clone(cur),clone(d)); v.maj=new Date().toISOString(); DOCS.set(path,v); await put("docs",path,v); emit(path); },
+    delete:async()=>{ const gone=[]; DOCS.forEach((v,k)=>{ if(k===path||k.startsWith(path+"/")) gone.push(k); });
+      for(const k of gone){ for(const ph of photosOf(DOCS.get(k))){ delete PHOTOS[ph]; await del("photos",ph); } DOCS.delete(k); await del("docs",k); }
+      emit(path); } }; }
+  const db={ doc:p=>ref(p), collection:coll=>({ onSnapshot:(cb)=>{ const l={coll,cb}; listeners.push(l); setTimeout(()=>cb(snapOf(coll)),0); return ()=>{ const i=listeners.indexOf(l); if(i>=0) listeners.splice(i,1); }; } }) };
+  const toURL=b=>new Promise(ok=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.readAsDataURL(b); });
+  const assets={ upload:async b=>{ const id="ph"+rid(); const u=await toURL(b); await put("photos",id,u); PHOTOS[id]=u; return {id}; },
+                 remove:async id=>{ delete PHOTOS[id]; await del("photos",id); } };
+  const ready=(async()=>{ try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
+    try{ for(const [k,v] of await all("docs")) DOCS.set(k,v); for(const [k,v] of await all("photos")) PHOTOS[k]=v; }catch(e){} })();
+  /* Export : tout, ou une seule visite (avec ses pièces, matériaux et photos) */
+  async function exportData(visiteId){
+    const docs={}, photos={};
+    DOCS.forEach((v,k)=>{ if(!visiteId || k==="visites/"+visiteId || k.startsWith("visites/"+visiteId+"/")){ docs[k]=v; photosOf(v).forEach(p=>{ if(PHOTOS[p]) photos[p]=PHOTOS[p]; }); } });
+    return {app:"terrain-amiante",version:1,exporte:new Date().toISOString(),docs,photos};
+  }
+  async function importData(data){
+    if(!data || data.app!=="terrain-amiante" || !data.docs) throw new Error("format");
+    let nv=0, nph=0;
+    for(const [k,v] of Object.entries(data.photos||{})){ await put("photos",k,v); PHOTOS[k]=v; nph++; }
+    for(const [k,v] of Object.entries(data.docs)){ DOCS.set(k,v); await put("docs",k,v); if(/^visites\/[^/]+$/.test(k)) nv++; }
+    listeners.forEach(l=>l.cb(snapOf(l.coll)));
+    return {nv,nph};
+  }
+  function stats(){ let nv=0,nph=Object.keys(PHOTOS).length; DOCS.forEach((v,k)=>{ if(/^visites\/[^/]+$/.test(k)) nv++; }); return {nv,nph}; }
+  return {db,assets,ready,exportData,importData,stats};
+})();
+function PH(id){ return window.PHOTOS[id]||""; }
+</script>
+<script>
+(function(){
+"use strict";
+/* ---------- Données de référence (annexe 13-9 CSP, résumé) ---------- */
+const LISTE_A = ["Flocage","Calorifugeage","Faux plafond"];
+const LISTE_B = {
+  "Murs et cloisons": ["Enduit projeté (mur)","Plaques fibres-ciment (mur)","Entourage de poteau","Cloison / panneaux","Gaine ou coffre vertical"],
+  "Sols et plafonds": ["Dalles de sol","Colle / revêtement de sol","Enduit projeté (plafond)","Panneaux collés ou vissés (plafond)","Gaine ou coffre (plafond)"],
+  "Conduits et équipements": ["Conduit de fluide (air, eau…)","Enveloppe de calorifuge","Clapet / volet coupe-feu","Porte coupe-feu (joints)","Vide-ordures"],
+  "Extérieur": ["Toiture – plaques fibres-ciment","Toiture – ardoises fibres-ciment","Accessoires de couverture","Bardeaux bitumineux","Bardage / façade","Conduit eaux pluviales","Conduit eaux usées","Conduit de fumée"]
+};
+const PIECES = ["Entrée","Séjour","Salon","Cuisine","Chambre","Salle de bain","Salle d'eau","WC","Dégagement","Placard","Buanderie","Cellier","Garage","Cave","Sous-sol","Chaufferie","Combles","Grenier","Véranda","Abri de jardin","Toiture","Façades","Extérieur"];
+const PIECES_COMMUNES = ["Hall d'entrée","Palier","Cage d'escalier","Circulation caves","Cave","Local vide-ordures","Gaine vide-ordures","Local poubelles","Local compteurs","Gaine technique","Local vélos","Parking","Chaufferie","Toiture-terrasse","Combles","Façades","Cour / espaces extérieurs"];
+const NIVEAUX = ["Sous-sol","RDC","1er étage","2e étage","3e étage","4e étage","5e étage","Tous les niveaux","Combles","Toiture","Extérieur"];
+const MISSIONS = ["Vente (listes A + B)","DAPP","DTA","Mise à jour DTA (après travaux)","Évaluation périodique","Avant travaux","Avant démolition","À préciser"];
+const SUIVI = [
+  {v:"retire",t:"Retiré – plus présent",cls:"oksel"},
+  {v:"place",t:"Toujours en place",cls:"dangersel"},
+  {v:"confine",t:"Confiné / encapsulé",cls:"warnsel"},
+  {v:"nonvu",t:"Pas vérifié (pas d'accès)",cls:"warnsel"}];
+const RESIDUS = ["Aucun résidu visible","Résidus ou débris visibles","Trace de fixation seulement"];
+const DOCS_TRAVAUX = ["Plan de retrait / mode opératoire","Rapport de fin de travaux (examen visuel)","Mesures d'empoussièrement de fin de travaux","Bordereau des déchets (BSDA)","Attestation de l'entreprise certifiée","Aucun document de travaux remis"];
+const CONCL = {
+  sans:{t:"Pas d'amiante",d:"Preuve, document ou matériau récent",cls:"oksel",pill:"sans"},
+  avec:{t:"Amiante",d:"Marquage, document ou jugement",cls:"dangersel",pill:"amiante"},
+  prelev:{t:"Prélèvement fait",d:"En attente du labo",cls:"warnsel",pill:"prelev"},
+  doute:{t:"Doute – à revoir",d:"",cls:"",pill:"doute"}
+};
+const COUCHES = ["Dalle","Colle","Ragréage","Enduit","Peinture","Plaque","Joint","Autre"];
+const DOCS = ["Ancien rapport amiante","DTA / fiche récapitulative (copro)","Plans","Date du permis de construire","Factures de travaux","Aucun document remis"];
+const isDTA = v => /DTA|périodique/i.test((v&&v.mission)||"");
+
+/* ---------- Outils ---------- */
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app = $("#app"), layer = $("#layer"), fab = $("#fab");
+let db=null, assets=null;
+const S = { view:"list", visiteId:null, pieceId:null, tab:"pieces", visites:{}, pieces:{}, mats:{}, loaded:false };
+let unsubVisite=[];
+
+/* ---------- Statut d'enregistrement ---------- */
+const st = $("#saveStatus"); let pendingCount=0, slowTimer=null;
+function setStatus(kind,msg){
+  st.classList.toggle("err",kind==="err");
+  st.textContent = msg || ({ok:"Enregistré ✓",saving:"Enregistrement…",slow:"Patientez…",err:"Pas enregistré",off:"Mémoire seule"}[kind]||"");
+}
+const queues = {};
+function save(ref,data){
+  const q = queues[ref.path] || (queues[ref.path]={pending:null,running:false,ref});
+  q.pending = Object.assign(q.pending||{},data);
+  if(!q.running) runQ(q);
+}
+async function runQ(q){
+  q.running=true; pendingCount++; setStatus("saving");
+  clearTimeout(slowTimer); slowTimer=setTimeout(()=>{ if(pendingCount>0) setStatus("slow"); },8000);
+  while(q.pending){
+    const d=q.pending; q.pending=null;
+    try{ await q.ref.update(d); }
+    catch(e){
+      if(e&&e.code==="not_found"){ q.running=false; pendingCount--; if(pendingCount<=0){ pendingCount=0; setStatus("ok"); } return; }
+      q.pending=Object.assign(d,q.pending||{}); q.running=false; pendingCount--;
+      setStatus("err", e&&e.name==="QuotaExceededError" ? "Tablette pleine" : "Pas enregistré – nouvel essai…");
+      setTimeout(()=>{ if(q.pending && !q.running) runQ(q); },5000);
+      return;
+    }
+  }
+  q.running=false; pendingCount--; if(pendingCount<=0){ pendingCount=0; clearTimeout(slowTimer); setStatus("ok"); }
+}
+async function createDoc(ref,data){
+  setStatus("saving");
+  try{ await ref.set(data); setStatus("ok"); return true; }
+  catch(e){ setStatus("err"); return false; }
+}
+const debouncers={};
+function saveLater(ref,data,ms=600){
+  const k=ref.path+"|"+Object.keys(data).join(",");
+  clearTimeout(debouncers[k]); setStatus("saving");
+  debouncers[k]=setTimeout(()=>save(ref,data),ms);
+}
+
+/* ---------- Références ---------- */
+const vRef = id => db.doc("visites/"+id);
+const pRef = (v,id) => db.doc("visites/"+v+"/pieces/"+id);
+const mRef = (v,id) => db.doc("visites/"+v+"/materiaux/"+id);
+const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- Photos ---------- */
+async function shrink(file){
+  try{
+    const bmp = await createImageBitmap(file);
+    const max=1600, k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas"); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",0.78));
+  }catch(e){ return file; }
+}
+async function uploadPhotos(files,onDone,path,msgEl){
+  const say=t=>{ if(msgEl){ msgEl.hidden=!t; msgEl.textContent=t; } };
+  const ids=[]; let i=0;
+  for(const f of files){
+    i++; say("Enregistrement de la photo"+(files.length>1?" "+i+"/"+files.length:"")+"…");
+    setStatus("saving","Photo…");
+    try{
+      const blob = await shrink(f);
+      const r = await assets.upload(blob);
+      ids.push(r.id);
+    }catch(e){
+      setStatus("err", e&&e.name==="QuotaExceededError"?"Tablette pleine":"Photo non enregistrée");
+      say(""); toast("La photo n'a pas pu être enregistrée. Reprenez-la.");
+    }
+  }
+  if(ids.length){ onDone(ids); say(""); setStatus("ok"); toast(ids.length>1?ids.length+" photos enregistrées ✓":"Photo enregistrée ✓"); }
+}
+function photoBlock(photos,onAdd,onRemove,label,path){
+  const box=document.createElement("div"); box.className="stack";
+  const thumbs=document.createElement("div"); thumbs.className="thumbs";
+  (photos||[]).forEach(id=>{
+    const b=document.createElement("button"); b.type="button"; b.setAttribute("aria-label","Voir la photo");
+    b.innerHTML='<img alt="" src="'+PH(id)+'">';
+    b.onclick=()=>lightbox(id,()=>onRemove(id)); thumbs.appendChild(b);
+  });
+  const count=document.createElement("div"); count.className="small"; count.style.fontWeight="700";
+  const n=(photos||[]).length;
+  count.textContent = n ? "✓ "+n+" photo"+(n>1?"s":"")+" enregistrée"+(n>1?"s":"")+" (touchez pour agrandir)" : "Aucune photo pour l'instant";
+  count.style.color = n ? "var(--ok)" : "var(--muted)";
+  box.appendChild(count);
+  if(n) box.appendChild(thumbs);
+  const msg=document.createElement("div"); msg.className="notice"; msg.hidden=true;
+  const row=document.createElement("div"); row.className="tools";
+  const lab=document.createElement("label"); lab.className="photo-add"; lab.style.flex="2 1 auto";
+  lab.innerHTML='<span aria-hidden="true">📷</span> '+esc(label||"Prendre une photo")+'<input type="file" accept="image/*" capture="environment">';
+  const lab2=document.createElement("label"); lab2.className="photo-add"; lab2.style.flex="1 1 auto";
+  lab2.innerHTML='<span aria-hidden="true">🖼</span> Galerie<input type="file" accept="image/*" multiple>';
+  [lab,lab2].forEach(l=>l.querySelector("input").onchange=e=>{ const fs=[...e.target.files]; e.target.value=""; if(fs.length) uploadPhotos(fs,onAdd,path,msg); });
+  row.append(lab,lab2); box.append(msg,row);
+  return box;
+}
+function lightbox(id,onRemove){
+  const lb=document.createElement("div"); lb.className="lightbox";
+  lb.innerHTML='<img alt="Photo" src="'+PH(id)+'"><div class="row"><button class="btn" data-a="close">Fermer</button><button class="btn danger" data-a="rm">Retirer la photo</button></div>';
+  let armed=false;
+  lb.onclick=e=>{ const a=e.target.dataset.a; if(a==="close"||e.target===lb) lb.remove();
+    if(a==="rm"){ if(!armed){ armed=true; e.target.textContent="Touchez encore pour retirer"; return; } onRemove(); try{ assets.remove(id); }catch(_){} lb.remove(); } };
+  document.body.appendChild(lb);
+}
+function toast(msg){
+  const t=document.createElement("div"); t.className="notice"; t.style.cssText="position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;max-width:688px;margin:0 auto";
+  t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),4500);
+}
+
+/* ---------- Petits composants ---------- */
+function chipGroup(options,value,onPick,opts={}){
+  const g=document.createElement("div"); g.className="chips"; g.setAttribute("role","group");
+  options.forEach(o=>{
+    const val=typeof o==="string"?o:o.v, txt=typeof o==="string"?o:o.t;
+    const b=document.createElement("button"); b.type="button"; b.className="chip "+(o.cls||opts.cls||"");
+    b.textContent=txt;
+    const on = opts.multi ? (value||[]).includes(val) : value===val;
+    b.setAttribute("aria-pressed",on?"true":"false");
+    b.onclick=()=>{
+      if(opts.multi){ const cur=new Set(value||[]); cur.has(val)?cur.delete(val):cur.add(val); value=[...cur]; b.setAttribute("aria-pressed",cur.has(val)?"true":"false"); onPick(value); }
+      else{ const nv = (value===val && opts.toggle) ? "" : val; value=nv; g.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false")); if(nv) b.setAttribute("aria-pressed","true"); onPick(nv); }
+    };
+    g.appendChild(b);
+  });
+  return g;
+}
+function field(label,el){ const l=document.createElement("label"); l.className="f"; l.append(label,el); return l; }
+function input(id,val,onIn,type="text",ph=""){ const i=document.createElement("input"); i.type=type; i.id=id; i.value=val||""; i.placeholder=ph; i.autocomplete="off"; i.oninput=()=>onIn(i.value); return i; }
+function area(id,val,onIn,ph=""){ const t=document.createElement("textarea"); t.id=id; t.value=val||""; t.placeholder=ph; t.oninput=()=>onIn(t.value); return t; }
+function sec(title,...kids){ const s=document.createElement("div"); s.className="sec"; if(title){ const e=document.createElement("div"); e.className="eyebrow"; e.textContent=title; s.appendChild(e);} kids.forEach(k=>k&&s.appendChild(k)); return s; }
+
+function openSheet(title,build,onClose){
+  layer.innerHTML="";
+  const back=document.createElement("div"); back.className="sheet-back";
+  const sh=document.createElement("div"); sh.className="sheet"; sh.setAttribute("role","dialog"); sh.setAttribute("aria-label",title);
+  const head=document.createElement("div"); head.className="sheet-head";
+  head.innerHTML='<h3>'+esc(title)+'</h3><button class="btn primary" type="button">Terminé</button>';
+  const body=document.createElement("div");
+  sh.append(head,body); back.appendChild(sh); layer.appendChild(back);
+  const close=()=>{ layer.innerHTML=""; S.sheet=null; onClose&&onClose(); render(); };
+  head.querySelector("button").onclick=close;
+  back.addEventListener("click",e=>{ if(e.target===back) close(); });
+  S.sheet={body,rebuild:()=>{ body.innerHTML=""; build(body,close); }};
+  build(body,close);
+}
+function confirmBox(msg,yes,onYes){
+  const lb=document.createElement("div"); lb.className="lightbox";
+  lb.innerHTML='<div class="card" style="max-width:420px"><p style="margin:0 0 6px;font-weight:700">'+esc(msg)+'</p><div class="row"><button class="btn" data-a="no">Annuler</button><button class="btn danger" data-a="yes">'+esc(yes)+'</button></div></div>';
+  lb.onclick=e=>{ const a=e.target.dataset.a; if(a==="no"||e.target===lb) lb.remove(); if(a==="yes"){ lb.remove(); onYes(); } };
+  document.body.appendChild(lb);
+}
+
+/* ---------- Abonnements ---------- */
+function subscribeVisites(){
+  db.collection("visites").onSnapshot(snap=>{
+    S.loaded=true; S.visites={}; snap.docs.forEach(d=>S.visites[d.id]=d.data());
+    if(S.sheet) return; /* ne pas redessiner sous une feuille ouverte */
+    render();
+  });
+}
+function openVisite(id){
+  unsubVisite.forEach(u=>u()); unsubVisite=[]; S.pieces={}; S.mats={};
+  S.visiteId=id; S.view="visite"; S.tab="pieces"; S.pieceId=null;
+  unsubVisite.push(db.collection("visites/"+id+"/pieces").onSnapshot(s=>{ S.pieces={}; s.docs.forEach(d=>S.pieces[d.id]=d.data()); render(); refreshSheetPhotos(); }));
+  unsubVisite.push(db.collection("visites/"+id+"/materiaux").onSnapshot(s=>{ S.mats={}; s.docs.forEach(d=>S.mats[d.id]=d.data()); render(); refreshSheetPhotos(); }));
+  render(); window.scrollTo(0,0);
+}
+function refreshSheetPhotos(){ if(S.sheet && S.sheet.photoSlot) S.sheet.photoSlot(); }
+
+/* ---------- Écran 1 : liste des visites ---------- */
+function fmtDate(d){ if(!d) return ""; const [y,m,j]=d.split("-"); return j&&m?j+"/"+m+"/"+y:d; }
+function renderList(){
+  $("#topTitle").textContent="Terrain Amiante"; $("#backBtn").hidden=true;
+  const ids=Object.keys(S.visites).sort((a,b)=>((S.visites[b].date||"")+(S.visites[b].heure||"")).localeCompare((S.visites[a].date||"")+(S.visites[a].heure||"")));
+  let h='<h2>Mes visites</h2>';
+  if(!S.loaded) h+='<div class="empty" id="boot">Chargement de vos visites…</div>';
+  else if(!ids.length) h+='<div class="empty">Aucune visite pour l\'instant.<br>Touchez « Nouvelle visite » en bas de l\'écran pour commencer.</div>';
+  h+='<div class="stack" id="vlist"></div>';
+  app.innerHTML=h;
+  const list=$("#vlist");
+  ids.forEach(id=>{
+    const v=S.visites[id];
+    const b=document.createElement("button"); b.className="card"; b.type="button";
+    const done=v.statut==="terminee";
+    b.innerHTML='<div class="line1"><h3>'+esc(v.ville||v.adresse||"Visite sans adresse")+'</h3><span class="pill '+(done?"sans":"prelev")+'">'+(done?"Terminée":"En cours")+'</span></div>'+
+      '<div>'+esc(v.client||"Client à compléter")+'</div>'+
+      '<div class="muted small">'+esc([fmtDate(v.date),v.heure,v.mission].filter(Boolean).join(" · "))+'</div>';
+    b.onclick=()=>openVisite(id);
+    list.appendChild(b);
+  });
+  app.appendChild(toolsCard(null));
+  fab.hidden=false; fab.innerHTML='<button class="big" type="button" id="newV">+ Nouvelle visite</button>';
+  $("#newV").onclick=async()=>{
+    const id=newId();
+    const data={client:"",adresse:"",ville:"",batiments:"",date:"",heure:"",mission:"",permis:"",refLiciel:"",docs:[],docsTravaux:[],travauxInfo:"",remarques:"",photos:[],statut:"en_cours",createdAt:Date.now()};
+    const ok=await createDoc(vRef(id),data);
+    if(ok){ S.visites[id]=S.visites[id]||data; openVisite(id); editVisite(); } else toast("La visite n'a pas pu être créée.");
+  };
+}
+
+/* ---------- Envoyer / exporter / importer ---------- */
+function fileName(visiteId){
+  const d=new Date(), p=n=>String(n).padStart(2,"0");
+  let nom="tout";
+  if(visiteId){ const v=S.visites[visiteId]||{}; nom=(v.ville||v.adresse||"visite").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"visite"; }
+  return "terrain-amiante-"+nom+"-"+d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"-"+p(d.getHours())+"h"+p(d.getMinutes())+".json";
+}
+async function makeFile(visiteId){
+  const data=await LOCAL.exportData(visiteId);
+  const nv=Object.keys(data.docs).filter(k=>/^visites\/[^/]+$/.test(k)).length, nph=Object.keys(data.photos).length;
+  return {file:new File([JSON.stringify(data)],fileName(visiteId),{type:"application/json"}),nv,nph};
+}
+function download(file){ const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+function toolsCard(visiteId){
+  const c=document.createElement("div"); c.className="card"; c.style.marginTop="14px";
+  const info=document.createElement("div"); info.className="okmsg"; info.hidden=true;
+  const say=t=>{ info.hidden=false; info.className="okmsg"; info.textContent=t; S.toolMsg={vid:visiteId,t}; };
+  if(S.toolMsg && S.toolMsg.vid===visiteId){ info.hidden=false; info.textContent=S.toolMsg.t; }
+  const p=document.createElement("p"); p.className="small muted"; p.style.margin="0";
+  p.textContent=(LOCAL_memoire?"⚠ Ce navigateur ne garde pas les données : exportez avant de fermer. ":"")+
+    (visiteId?"Après la visite, avec du réseau : touchez « Envoyer à l'agent », choisissez Gmail et envoyez à diagexpert78@gmail.com."
+             :"Tout reste dans la tablette, même sans réseau. Après la visite, avec du réseau : « Envoyer à l'agent » → Gmail → diagexpert78@gmail.com.");
+  const row=document.createElement("div"); row.className="tools";
+  const send=document.createElement("button"); send.type="button"; send.className="btn primary"; send.textContent=visiteId?"✉ Envoyer cette visite à l'agent":"✉ Envoyer à l'agent";
+  send.onclick=async()=>{ const r=await makeFile(visiteId);
+    try{ if(navigator.canShare&&navigator.canShare({files:[r.file]})){ await navigator.share({files:[r.file],title:"Terrain amiante",text:"Relevés amiante pour l'agent – à envoyer à diagexpert78@gmail.com"}); say("✔ Fichier partagé : "+r.file.name+" ("+r.nv+" visite(s), "+r.nph+" photo(s))."); return; } }
+    catch(e){ if(e&&e.name==="AbortError") return; }
+    download(r.file); say("✔ Fichier créé : "+r.file.name+" ("+r.nv+" visite(s), "+r.nph+" photo(s)). Il est dans Téléchargements : joignez-le à un mail pour diagexpert78@gmail.com."); };
+  const exp=document.createElement("button"); exp.type="button"; exp.className="btn"; exp.textContent="⬇ Exporter";
+  exp.onclick=async()=>{ const r=await makeFile(visiteId); download(r.file); say("✔ Fichier créé : "+r.file.name+" ("+r.nv+" visite(s), "+r.nph+" photo(s)). Il est dans Téléchargements, tout en haut."); };
+  row.append(send,exp);
+  if(!visiteId){
+    const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json"; inp.hidden=true;
+    inp.onchange=async()=>{ const f=inp.files[0]; inp.value=""; if(!f) return;
+      try{ const r=await LOCAL.importData(JSON.parse(await f.text())); say("✔ Importé : "+r.nv+" visite(s), "+r.nph+" photo(s)."); render(); }
+      catch(e){ S.toolMsg=null; info.hidden=false; info.className="notice"; info.textContent="Ce fichier n'est pas un fichier de l'appli Terrain Amiante."; } };
+    const imp=document.createElement("button"); imp.type="button"; imp.className="btn"; imp.textContent="⬆ Importer un dossier préparé";
+    imp.onclick=()=>inp.click();
+    row.append(imp,inp);
+  }
+  c.append(p,row,info);
+  return c;
+}
+
+/* ---------- Écran 2 : une visite ---------- */
+function piecesSorted(){
+  return Object.keys(S.pieces).sort((a,b)=>(S.pieces[a].ordre||0)-(S.pieces[b].ordre||0));
+}
+function matsOf(pid){ return Object.keys(S.mats).filter(m=>S.mats[m].pieceId===pid).sort((a,b)=>(S.mats[a].num||0)-(S.mats[b].num||0)); }
+function matLabel(m){ return m.composant==="Autre (préciser)"||!m.composant ? (m.autre||"Matériau à préciser") : m.composant; }
+function conclPill(m){
+  const s=SUIVI.find(x=>x.v===m.suivi);
+  const sp = m.ancien ? (s?'<span class="pill '+(s.v==="retire"?"sans":s.v==="place"?"amiante":"prelev")+'">'+esc(s.t)+'</span>':'<span class="pill prelev">Ancien : à vérifier</span>') : "";
+  if(m.ancien && m.suivi==="retire") return sp;
+  const c=CONCL[m.conclusion]; return sp+(sp?" ":"")+(c?'<span class="pill '+c.pill+'">'+esc(c.t)+'</span>':'<span class="pill">Sans conclusion</span>'); }
+function suiviTxt(m){ const s=SUIVI.find(x=>x.v===m.suivi); return m.ancien?(" ["+m.ancien+" → "+(s?s.t:"pas encore vérifié")+(m.residus?", "+m.residus:"")+"]"):""; }
+
+function renderVisite(){
+  const v=S.visites[S.visiteId]; if(!v){ app.innerHTML='<div class="empty">Ouverture de la visite…</div>'; fab.hidden=true; return; }
+  $("#topTitle").textContent=v.ville||"Visite"; $("#backBtn").hidden=false;
+  const done=v.statut==="terminee";
+  let h='<div class="card"><div class="line1"><h3>'+esc(v.client||"Client à compléter")+'</h3><span class="pill '+(done?"sans":"prelev")+'">'+(done?"Terminée":"En cours")+'</span></div>'+
+    '<div>'+esc([v.adresse,v.ville].filter(Boolean).join(", ")||"Adresse à compléter")+'</div>'+
+    '<div class="muted small">'+esc([fmtDate(v.date),v.heure,v.mission||"Mission à préciser",v.permis?("Permis : "+v.permis):""].filter(Boolean).join(" · "))+'</div>'+
+    '<div class="row" style="margin-top:6px"><button class="btn" id="editV">Infos de la visite</button><button class="btn" id="editD">Documents et remarques</button></div></div>';
+  h+='<div class="tabs" role="tablist"><button role="tab" id="t-pieces" aria-selected="'+(S.tab==="pieces")+'">Pièces</button><button role="tab" id="t-sum" aria-selected="'+(S.tab==="sum")+'">Contrôle et envoi</button></div>';
+  h+='<div id="tabbody"></div>';
+  app.innerHTML=h;
+  $("#editV").onclick=editVisite; $("#editD").onclick=editDocs;
+  $("#t-pieces").onclick=()=>{S.tab="pieces";render();}; $("#t-sum").onclick=()=>{S.tab="sum";render();};
+  const tb=$("#tabbody");
+  if(S.tab==="pieces"){
+    const ids=piecesSorted();
+    if(!ids.length) tb.innerHTML='<div class="empty">Ajoutez la première pièce visitée avec le bouton du bas.<br><span class="small">Exemple : Entrée, RDC.</span></div>';
+    const list=document.createElement("div"); list.className="stack"; tb.appendChild(list);
+    ids.forEach(pid=>{
+      const p=S.pieces[pid], ms=matsOf(pid);
+      const b=document.createElement("button"); b.className="card"; b.type="button";
+      const nv=p.visitee===false;
+      const pills = nv ? '<span class="pill nv">Non visitée</span>' : ms.map(m=>conclPill(S.mats[m])).join(" ");
+      b.innerHTML='<div class="line1"><h3>'+esc(p.nom||"Pièce")+'</h3><span class="muted small">'+esc([p.batiment?"Bât. "+p.batiment:"",p.niveau].filter(Boolean).join(" · "))+'</span></div>'+
+        '<div class="muted small">'+(nv?esc(p.motif||"Motif à préciser"):(ms.length?ms.length+" matériau"+(ms.length>1?"x":""):"Aucun matériau noté"))+((p.photos||[]).length?" · "+p.photos.length+" photo"+(p.photos.length>1?"s":""):"")+'</div>'+
+        (pills?'<div class="row">'+pills+'</div>':"");
+      b.onclick=()=>{ S.view="piece"; S.pieceId=pid; render(); window.scrollTo(0,0); };
+      list.appendChild(b);
+    });
+    fab.hidden=false; fab.innerHTML='<button class="big" type="button" id="newP">+ Ajouter une pièce</button>';
+    $("#newP").onclick=addPiece;
+  }else{
+    renderSummary(tb,v); fab.hidden=true;
+  }
+}
+
+async function addPiece(){
+  const id=newId(); const ordre=Date.now();
+  const ok=await createDoc(pRef(S.visiteId,id),{nom:"",niveau:"",visitee:true,motif:"",photos:[],notes:"",ordre});
+  if(!ok){ toast("La pièce n'a pas pu être créée. Vérifiez le réseau."); return; }
+  S.pieces[id]=S.pieces[id]||{nom:"",niveau:"",visitee:true,motif:"",photos:[],notes:"",ordre};
+  editPiece(id,true);
+}
+function uniqueName(base){
+  const names=Object.values(S.pieces).map(p=>p.nom);
+  if(!names.includes(base)) return base;
+  let n=2; while(names.includes(base+" "+n)) n++; return base+" "+n;
+}
+
+/* ---------- Feuille : infos de la visite ---------- */
+function editVisite(){
+  const id=S.visiteId, v=Object.assign({},S.visites[id]||{}), ref=vRef(id);
+  openSheet("Infos de la visite",(b)=>{
+    b.append(
+      sec("Client et adresse",
+        field("Client (nom)",input("v-client",v.client,x=>saveLater(ref,{client:x}),"text","Ex. M. et Mme Dupont")),
+        field("Adresse",input("v-adr",v.adresse,x=>saveLater(ref,{adresse:x}),"text","N° et rue")),
+        field("Ville",input("v-ville",v.ville,x=>saveLater(ref,{ville:x}),"text","Ex. Épône"))),
+      sec("Bâtiments ou entrées (immeuble)", field("Numéros séparés par une virgule",input("v-bat",v.batiments,x=>{ if(S.visites[id]) S.visites[id].batiments=x; saveLater(ref,{batiments:x}); },"text","Ex. 48, 50"))),
+      sec("Rendez-vous",
+        (()=>{const r=document.createElement("div"); r.className="row"; const a=field("Date",input("v-date",v.date,x=>save(ref,{date:x}),"date")); const c=field("Heure",input("v-heure",v.heure,x=>save(ref,{heure:x}),"time")); a.style.flex="1"; c.style.flex="1"; r.append(a,c); return r;})()),
+      sec("Type de mission", chipGroup(MISSIONS,v.mission,x=>save(ref,{mission:x}),{toggle:true})),
+      sec("Permis de construire", chipGroup(["Avant le 1er juillet 1997","Après 1997 (pas d'obligation)","Inconnu"],v.permis,x=>save(ref,{permis:x}),{toggle:true})),
+      sec("Dossier LICIEL", field("Référence du dossier (si connue)",input("v-ref",v.refLiciel,x=>saveLater(ref,{refLiciel:x}),"text","Ex. n° de dossier"))),
+      sec("Photos générales (façade, plaque de rue…)", (()=>{ const slot=document.createElement("div"); const draw=()=>{ slot.innerHTML=""; const cur=(S.visites[id]&&S.visites[id].photos)||[]; slot.appendChild(photoBlock(cur,ids=>{ const n=[...((S.visites[id]&&S.visites[id].photos)||[]),...ids]; S.visites[id].photos=n; save(ref,{photos:n}); draw(); },rid=>{ const n=((S.visites[id]&&S.visites[id].photos)||[]).filter(x=>x!==rid); S.visites[id].photos=n; save(ref,{photos:n}); draw(); },"Photo de la façade",ref.path)); }; draw(); return slot; })()),
+      sec("", (()=>{ const btn=document.createElement("button"); btn.className="btn danger"; btn.type="button"; btn.textContent="Supprimer cette visite"; btn.onclick=()=>confirmBox("Supprimer cette visite ? Les pièces et matériaux notés ne seront plus visibles.","Supprimer",async()=>{ try{ await ref.delete(); }catch(e){} layer.innerHTML=""; S.sheet=null; S.view="list"; S.visiteId=null; unsubVisite.forEach(u=>u()); unsubVisite=[]; render(); }); return btn; })())
+    );
+  });
+}
+function editDocs(){
+  const id=S.visiteId, v=S.visites[id]||{}, ref=vRef(id);
+  openSheet("Documents et remarques",(b)=>{
+    b.append(
+      sec("Documents remis par le client", chipGroup(DOCS,v.docs||[],x=>save(ref,{docs:x}),{multi:true})),
+      sec("Documents des travaux de retrait (si travaux faits)", chipGroup(DOCS_TRAVAUX,v.docsTravaux||[],x=>save(ref,{docsTravaux:x}),{multi:true}),
+        field("Entreprise et date des travaux",input("v-trav",v.travauxInfo,x=>saveLater(ref,{travauxInfo:x}),"text","Ex. Société X, mars 2025"))),
+      sec("Remarques générales", area("v-rem",v.remarques,x=>saveLater(ref,{remarques:x}),"Accès, meubles non déplacés, zones dangereuses, travaux récents…"))
+    );
+  });
+}
+
+/* ---------- Écran 3 : une pièce ---------- */
+function renderPiece(){
+  const p=S.pieces[S.pieceId]; if(!p){ app.innerHTML='<div class="empty">Ouverture de la pièce…</div>'; fab.hidden=true; return; }
+  $("#topTitle").textContent=p.nom||"Pièce"; $("#backBtn").hidden=false;
+  const nv=p.visitee===false;
+  let h='<div class="card"><div class="line1"><h3>'+esc(p.nom||"Pièce sans nom")+'</h3><span class="muted small">'+esc([p.batiment?"Bât. "+p.batiment:"",p.niveau].filter(Boolean).join(" · "))+'</span></div>'+
+    (nv?'<div><span class="pill nv">Non visitée</span> '+esc(p.motif||"")+'</div>':"")+
+    (p.notes?'<div class="small">'+esc(p.notes)+'</div>':"")+
+    '<div class="row"><button class="btn" id="editP">Modifier la pièce</button></div></div>';
+  if((p.photos||[]).length) h+='<div class="thumbs" style="margin-top:10px">'+p.photos.map(id=>'<button type="button" data-ph="'+esc(id)+'" aria-label="Voir la photo"><img alt="" src="'+PH(id)+'"></button>').join("")+'</div>';
+  h+='<h2>Matériaux</h2><div class="stack" id="mlist"></div>';
+  app.innerHTML=h;
+  $("#editP").onclick=()=>editPiece(S.pieceId);
+  app.querySelectorAll("[data-ph]").forEach(b=>b.onclick=()=>lightbox(b.dataset.ph,()=>{ const n=(p.photos||[]).filter(x=>x!==b.dataset.ph); save(pRef(S.visiteId,S.pieceId),{photos:n}); }));
+  const list=$("#mlist"), ms=matsOf(S.pieceId);
+  if(!ms.length) list.innerHTML='<div class="empty">'+(nv?"Pièce non visitée.":"Aucun matériau noté dans cette pièce.<br>S'il n'y a rien à signaler, laissez vide.")+'</div>';
+  ms.forEach(mid=>{
+    const m=S.mats[mid];
+    const b=document.createElement("button"); b.className="card"; b.type="button";
+    const etat=m.etat?'<span class="pill">'+esc(m.etat)+'</span>':"";
+    b.innerHTML='<div class="line1"><h3>M'+esc(m.num)+' · '+esc(matLabel(m))+'</h3><span class="pill">Liste '+esc(m.liste||"?")+'</span></div>'+
+      (m.description?'<div class="small">'+esc(m.description)+'</div>':"")+
+      '<div class="row">'+conclPill(m)+(m.prelevNum?'<span class="pill prelev">'+esc(m.prelevNum)+'</span>':"")+etat+((m.photos||[]).length?'<span class="pill">'+m.photos.length+' photo'+(m.photos.length>1?"s":"")+'</span>':"")+'</div>';
+    b.onclick=()=>editMat(mid);
+    list.appendChild(b);
+  });
+  fab.hidden=false; fab.innerHTML='<button class="big" type="button" id="newM">+ Ajouter un matériau</button>';
+  $("#newM").onclick=addMat;
+}
+
+function editPiece(pid,isNew){
+  const ref=pRef(S.visiteId,pid);
+  const p=Object.assign({},S.pieces[pid]||{});
+  openSheet(isNew?"Nouvelle pièce":"Modifier la pièce",(b)=>{
+    const nomIn=input("p-nom",p.nom,x=>{p.nom=x; saveLater(ref,{nom:x});},"text","Nom de la pièce");
+    const pickName=x=>{ const n=uniqueName(x); nomIn.value=n; p.nom=n; save(ref,{nom:n}); };
+    const v0=S.visites[S.visiteId]||{};
+    const immeuble=!!(v0.batiments||isDTA(v0));
+    const lab1=document.createElement("div"); lab1.className="small muted"; lab1.style.fontWeight="700"; lab1.textContent="Parties communes";
+    const lab2=document.createElement("div"); lab2.className="small muted"; lab2.style.fontWeight="700"; lab2.textContent="Logement";
+    const chipsC=chipGroup(PIECES_COMMUNES,"",pickName,{}), chipsL=chipGroup(PIECES,"",pickName,{});
+    const chips=document.createElement("div"); chips.className="stack";
+    if(immeuble) chips.append(lab1,chipsC,lab2,chipsL); else chips.append(chipsL,lab1,chipsC);
+    const bats=String(v0.batiments||"").split(/[,;\/]| et /).map(s=>s.trim()).filter(Boolean);
+    const batSec = bats.length ? sec("Bâtiment / entrée", chipGroup([...bats,"Tous"],p.batiment||"",x=>{p.batiment=x; save(ref,{batiment:x});},{toggle:true})) : null;
+    const motifWrap=document.createElement("div");
+    const drawMotif=()=>{ motifWrap.innerHTML=""; if(p.visitee===false){ motifWrap.appendChild(chipGroup(["Pas de clé","Local fermé","Encombré","Inaccessible (hauteur)","Accès toiture non sécurisé","Refus de l'occupant","Danger"],p.motif,x=>{p.motif=x; save(ref,{motif:x});},{toggle:true})); motifWrap.appendChild(field("Autre motif",input("p-motif",p.motif,x=>{p.motif=x; saveLater(ref,{motif:x});}))); } };
+    drawMotif();
+    const photoSlot=document.createElement("div");
+    const drawPhotos=()=>{ photoSlot.innerHTML=""; const cur=(S.pieces[pid]&&S.pieces[pid].photos)||p.photos||[]; photoSlot.appendChild(photoBlock(cur,ids=>{ const n=[...((S.pieces[pid]&&S.pieces[pid].photos)||[]),...ids]; if(S.pieces[pid]) S.pieces[pid].photos=n; save(ref,{photos:n}); drawPhotos(); },rid=>{ const n=(((S.pieces[pid]&&S.pieces[pid].photos))||[]).filter(x=>x!==rid); if(S.pieces[pid]) S.pieces[pid].photos=n; save(ref,{photos:n}); drawPhotos(); },"Photo de la pièce",ref.path)); };
+    drawPhotos(); S.sheet.photoSlot=drawPhotos;
+    b.append(
+      sec("Nom", nomIn, chips),
+      batSec||"",
+      sec("Niveau", chipGroup(NIVEAUX,p.niveau,x=>{p.niveau=x; save(ref,{niveau:x});},{toggle:true})),
+      sec("Visite", chipGroup([{v:"oui",t:"Pièce visitée",cls:"oksel"},{v:"non",t:"Non visitée",cls:"warnsel"}],p.visitee===false?"non":"oui",x=>{ p.visitee = x!=="non"; save(ref,{visitee:p.visitee}); drawMotif(); }), motifWrap),
+      sec("Photos", photoSlot),
+      sec("Notes", area("p-notes",p.notes,x=>{p.notes=x; saveLater(ref,{notes:x});},"Ce que vous voulez retenir sur cette pièce")),
+      sec("", (()=>{ const btn=document.createElement("button"); btn.className="btn danger"; btn.type="button"; btn.textContent="Supprimer la pièce"; btn.onclick=()=>confirmBox("Supprimer cette pièce et ses matériaux ?","Supprimer",async()=>{ for(const m of matsOf(pid)){ try{ await mRef(S.visiteId,m).delete(); }catch(e){} } try{ await ref.delete(); }catch(e){} layer.innerHTML=""; S.sheet=null; S.view="visite"; S.pieceId=null; render(); }); return btn; })())
+    );
+  },()=>{ if(isNew){ S.view="piece"; S.pieceId=pid; } });
+}
+
+/* ---------- Feuille : un matériau ---------- */
+function nextNum(field){ let n=0; Object.values(S.mats).forEach(m=>{ const v=parseInt(String(m[field]||"").replace(/\D/g,""),10); if(v>n) n=v; }); return n+1; }
+async function addMat(){
+  const id=newId(), num=nextNum("num");
+  const data={pieceId:S.pieceId,num,liste:"",composant:"",autre:"",description:"",localisation:"",quantite:"",conclusion:"",justif:"",prelevNum:"",couches:[],etat:"",photos:[],notes:"",createdAt:Date.now()};
+  const ok=await createDoc(mRef(S.visiteId,id),data);
+  if(!ok){ toast("Le matériau n'a pas pu être créé. Vérifiez le réseau."); return; }
+  S.mats[id]=S.mats[id]||data;
+  editMat(id);
+}
+function editMat(mid){
+  const ref=mRef(S.visiteId,mid);
+  const m=JSON.parse(JSON.stringify(S.mats[mid]||{}));
+  openSheet("Matériau M"+(m.num||""),(b)=>{
+    const compSlot=document.createElement("div"); compSlot.className="stack";
+    const autreIn=input("m-autre",m.autre,x=>{m.autre=x; saveLater(ref,{autre:x});},"text","Préciser le matériau");
+    const autreF=field("Matériau (précision)",autreIn);
+    const drawComp=()=>{
+      compSlot.innerHTML="";
+      if(m.liste==="A") compSlot.appendChild(chipGroup([...LISTE_A,"Autre (préciser)"],m.composant,x=>{m.composant=x; save(ref,{composant:x}); drawComp();},{toggle:true}));
+      else if(m.liste==="B") Object.keys(LISTE_B).forEach(g=>{ const e=document.createElement("div"); e.className="small muted"; e.style.fontWeight="700"; e.textContent=g; compSlot.append(e, chipGroup(LISTE_B[g],m.composant,x=>{m.composant=x; save(ref,{composant:x}); drawComp();},{toggle:true})); });
+      if(m.liste==="B") compSlot.appendChild(chipGroup(["Autre (préciser)"],m.composant,x=>{m.composant=x; save(ref,{composant:x}); drawComp();},{toggle:true}));
+      if(m.liste==="C"||m.composant==="Autre (préciser)"||(!m.liste)) compSlot.appendChild(autreF);
+    };
+    drawComp();
+    const prSlot=document.createElement("div"); prSlot.className="stack";
+    const etatSlot=document.createElement("div"); etatSlot.className="stack";
+    const drawPr=()=>{
+      prSlot.innerHTML="";
+      if(m.conclusion==="prelev"){
+        if(!m.prelevNum){ m.prelevNum="P"+nextNum("prelevNum"); save(ref,{prelevNum:m.prelevNum}); }
+        prSlot.append(field("N° du prélèvement (sur le sachet)",input("m-pnum",m.prelevNum,x=>{m.prelevNum=x; saveLater(ref,{prelevNum:x});})));
+        const e=document.createElement("div"); e.className="small muted"; e.style.fontWeight="700"; e.textContent="Couches à analyser";
+        prSlot.append(e, chipGroup(COUCHES,m.couches||[],x=>{m.couches=x; save(ref,{couches:x});},{multi:true}));
+      }
+      if(m.conclusion==="sans"||m.conclusion==="avec"){
+        prSlot.append(field(m.conclusion==="sans"?"Justification (preuve, document, matériau récent…)":"Justification (marquage, document, jugement…)",input("m-justif",m.justif,x=>{m.justif=x; saveLater(ref,{justif:x});})));
+      }
+    };
+    const drawEtat=()=>{
+      etatSlot.innerHTML="";
+      if(m.conclusion==="avec"||m.conclusion==="prelev"){
+        const opts = m.liste==="A" ? ["Score 1","Score 2","Score 3"] : m.liste==="B" ? ["EP","AC1","AC2"] : ["Bon état","Dégradé ponctuellement","Dégradé généralisé"];
+        etatSlot.append(chipGroup(opts,m.etat,x=>{m.etat=x; save(ref,{etat:x});},{toggle:true}));
+        const help=document.createElement("p"); help.className="small muted"; help.style.margin="0";
+        help.textContent = m.liste==="A" ? "Score 1 : bon état · 2 : à surveiller (mesure d'air) · 3 : dégradé (travaux)." : m.liste==="B" ? "EP : évaluation périodique · AC1 : action corrective 1er niveau · AC2 : 2e niveau." : "Choisissez la liste A ou B pour la grille officielle.";
+        etatSlot.append(help, field("Détail de l'état (protection, dégradation, chocs, air…)",input("m-etatd",m.etatDetail,x=>{m.etatDetail=x; saveLater(ref,{etatDetail:x});})));
+      }else{ const p=document.createElement("p"); p.className="small muted"; p.style.margin="0"; p.textContent="À remplir seulement si le matériau contient ou peut contenir de l'amiante."; etatSlot.append(p); }
+    };
+    drawPr(); drawEtat();
+    const photoSlot=document.createElement("div");
+    const drawPhotos=()=>{ photoSlot.innerHTML=""; const cur=(S.mats[mid]&&S.mats[mid].photos)||m.photos||[]; photoSlot.appendChild(photoBlock(cur,ids=>{ const n=[...(((S.mats[mid]&&S.mats[mid].photos))||[]),...ids]; if(S.mats[mid]) S.mats[mid].photos=n; m.photos=n; save(ref,{photos:n}); drawPhotos(); },rid=>{ const n=(((S.mats[mid]&&S.mats[mid].photos))||[]).filter(x=>x!==rid); if(S.mats[mid]) S.mats[mid].photos=n; m.photos=n; save(ref,{photos:n}); drawPhotos(); },"Photo du matériau",ref.path)); };
+    drawPhotos(); S.sheet.photoSlot=drawPhotos;
+    const conclSlot=document.createElement("div");
+    const drawConcl=()=>{ conclSlot.innerHTML=""; conclSlot.append(chipGroup(Object.keys(CONCL).map(k=>({v:k,t:CONCL[k].t,cls:CONCL[k].cls})),m.conclusion,x=>{ m.conclusion=x; save(ref,{conclusion:x}); drawPr(); drawEtat(); },{toggle:true})); };
+    drawConcl();
+    /* Matériau déjà repéré dans un ancien rapport (DTA, travaux) */
+    const ancSlot=document.createElement("div"); ancSlot.className="stack";
+    const drawAnc=()=>{
+      ancSlot.innerHTML="";
+      ancSlot.append(chipGroup([{v:"oui",t:"Oui, déjà dans l'ancien rapport"},{v:"non",t:"Non, nouveau"}],m.ancien?"oui":(m.ancienNon?"non":""),x=>{
+        if(x==="oui"){ m.ancien=m.ancien||"Ancien rapport"; m.ancienNon=false; } else { m.ancien=""; m.ancienNon=(x==="non"); }
+        save(ref,{ancien:m.ancien,ancienNon:m.ancienNon}); drawAnc(); },{toggle:true}));
+      if(m.ancien){
+        ancSlot.append(field("Référence dans l'ancien rapport",input("m-anc",m.ancien,x=>{m.ancien=x; saveLater(ref,{ancien:x});},"text","Ex. DTA 2022, fiche 1")));
+        if(m.ancienInfo){ const p=document.createElement("p"); p.className="small"; p.style.margin="0"; p.textContent="Ancien rapport : "+m.ancienInfo; ancSlot.append(p); }
+        const e1=document.createElement("div"); e1.className="small muted"; e1.style.fontWeight="700"; e1.textContent="Aujourd'hui, ce matériau est :";
+        ancSlot.append(e1, chipGroup(SUIVI,m.suivi||"",x=>{ m.suivi=x;
+          const up={suivi:x}; if(x==="retire" && !m.conclusion){ m.conclusion="sans"; up.conclusion="sans"; m.justif=m.justif||"Matériau retiré (travaux de retrait)"; up.justif=m.justif; }
+          if(x==="place" && !m.conclusion){ m.conclusion="avec"; up.conclusion="avec"; m.justif=m.justif||"Ancien rapport : présence d'amiante"; up.justif=m.justif; }
+          save(ref,up); drawAnc(); drawConcl(); drawPr(); drawEtat(); },{toggle:true}));
+        if(m.suivi==="retire"){
+          const e2=document.createElement("div"); e2.className="small muted"; e2.style.fontWeight="700"; e2.textContent="À l'endroit du matériau retiré :";
+          ancSlot.append(e2, chipGroup(RESIDUS,m.residus||"",x=>{m.residus=x; save(ref,{residus:x});},{toggle:true}));
+        }
+      }
+    };
+    drawAnc();
+    b.append(
+      sec("Photos", photoSlot),
+      sec("Matériau déjà repéré avant ?", ancSlot),
+      sec("Liste", chipGroup([{v:"A",t:"Liste A"},{v:"B",t:"Liste B"},{v:"C",t:"Liste C / autre"}],m.liste,x=>{ m.liste=x; if(m.composant&&m.composant!=="Autre (préciser)"){ m.composant=""; } save(ref,{liste:x,composant:m.composant}); drawComp(); drawEtat(); },{toggle:true})),
+      sec("Matériau", compSlot),
+      sec("Description et emplacement",
+        field("Description",input("m-desc",m.description,x=>{m.description=x; saveLater(ref,{description:x});},"text","Ex. dalles 30×30 beiges + colle noire")),
+        field("Où exactement",input("m-loc",m.localisation,x=>{m.localisation=x; saveLater(ref,{localisation:x});},"text","Ex. sol entier, mur nord, plafond")),
+        field("Quantité (si utile)",input("m-qte",m.quantite,x=>{m.quantite=x; saveLater(ref,{quantite:x});},"text","Ex. 12 m², 3 ml, 2 unités"))),
+      sec("Conclusion", conclSlot, prSlot),
+      sec("État de conservation", etatSlot),
+      sec("Notes", area("m-notes",m.notes,x=>{m.notes=x; saveLater(ref,{notes:x});},"Remarque pour le rapport")),
+      sec("", (()=>{ const r=document.createElement("div"); r.className="row";
+        const dup=document.createElement("button"); dup.className="btn"; dup.type="button"; dup.textContent="Dupliquer (même matériau ailleurs)";
+        dup.onclick=async()=>{ const nid=newId(); const src=Object.assign({},S.mats[mid]||m); const copy=Object.assign({},src,{num:nextNum("num"),photos:[],prelevNum:"",conclusion:src.conclusion==="prelev"?"":src.conclusion,createdAt:Date.now()}); const ok=await createDoc(mRef(S.visiteId,nid),copy); if(ok){ S.mats[nid]=copy; editMat(nid); toast("Copie créée : changez la pièce ou les détails si besoin."); } };
+        const del=document.createElement("button"); del.className="btn danger"; del.type="button"; del.textContent="Supprimer";
+        del.onclick=()=>confirmBox("Supprimer ce matériau ?","Supprimer",async()=>{ try{ await ref.delete(); }catch(e){} layer.innerHTML=""; S.sheet=null; render(); });
+        r.append(dup,del); return r; })())
+    );
+  });
+}
+
+/* ---------- Récap ---------- */
+function recapText(v){
+  const L=[];
+  L.push("VISITE AMIANTE – "+[v.client,v.adresse,v.ville].filter(Boolean).join(", "));
+  L.push([fmtDate(v.date),v.heure,v.mission,v.permis?("Permis : "+v.permis):""].filter(Boolean).join(" · "));
+  if((v.docs||[]).length) L.push("Documents : "+v.docs.join(", "));
+  if((v.docsTravaux||[]).length||v.travauxInfo) L.push("Travaux : "+[(v.docsTravaux||[]).join(", "),v.travauxInfo].filter(Boolean).join(" – "));
+  piecesSorted().forEach(pid=>{
+    const p=S.pieces[pid]; L.push(""); L.push("■ "+(p.nom||"Pièce")+([p.batiment?"bât. "+p.batiment:"",p.niveau].filter(Boolean).length?" ("+[p.batiment?"bât. "+p.batiment:"",p.niveau].filter(Boolean).join(", ")+")":"")+(p.visitee===false?" – NON VISITÉE : "+(p.motif||"motif ?"):""));
+    matsOf(pid).forEach(mid=>{ const m=S.mats[mid]; const c=CONCL[m.conclusion];
+      L.push("  M"+m.num+" [Liste "+(m.liste||"?")+"] "+matLabel(m)+(m.description?" – "+m.description:"")+(m.localisation?" – "+m.localisation:"")+" → "+(c?c.t:"sans conclusion")+(m.prelevNum?" "+m.prelevNum+((m.couches||[]).length?" ("+m.couches.join(", ")+")":""):"")+(m.etat?" – "+m.etat:"")+(m.justif?" – "+m.justif:"")+suiviTxt(m));
+    });
+    if(p.notes) L.push("  Note : "+p.notes);
+  });
+  if(v.remarques){ L.push(""); L.push("Remarques : "+v.remarques); }
+  return L.join("\n");
+}
+function renderSummary(tb,v){
+  const ms=Object.values(S.mats), ps=Object.values(S.pieces);
+  const nAm=ms.filter(m=>m.conclusion==="avec").length, nPr=ms.filter(m=>m.conclusion==="prelev").length, nNV=ps.filter(p=>p.visitee===false).length;
+  const nDoute=ms.filter(m=>!m.conclusion||m.conclusion==="doute").length;
+  let h='<div class="sum stack"><div class="kpis"><div class="kpi"><b>'+ps.length+'</b><span>pièces</span></div><div class="kpi"><b>'+ms.length+'</b><span>matériaux</span></div><div class="kpi"><b>'+nPr+'</b><span>prélèvements</span></div><div class="kpi"><b>'+nAm+'</b><span>avec amiante</span></div></div>';
+  const alerts=[];
+  if(nNV) alerts.push(nNV+" pièce(s) non visitée(s) : vérifiez le motif.");
+  if(nDoute) alerts.push(nDoute+" matériau(x) sans conclusion ou en doute.");
+  ms.filter(m=>(m.conclusion==="avec"||m.conclusion==="prelev")&&!m.etat).length && alerts.push("État de conservation à remplir pour certains matériaux amiantés ou prélevés.");
+  if(!v.mission) alerts.push("Type de mission à préciser.");
+  const nAnc=ms.filter(m=>m.ancien&&!m.suivi).length;
+  if(nAnc) alerts.push(nAnc+" matériau(x) de l'ancien rapport pas encore vérifié(s) (retiré ou toujours en place ?).");
+  if(ms.some(m=>m.suivi==="retire") && !(v.docsTravaux||[]).length) alerts.push("Matériau retiré : notez les documents des travaux (rapport de fin de travaux, mesures d'empoussièrement, bordereau des déchets).");
+  if(ms.some(m=>m.suivi==="retire"&&!m.residus)) alerts.push("Matériau retiré : notez s'il reste des résidus à l'endroit du retrait.");
+  if(ms.some(m=>(m.photos||[]).length===0)) alerts.push("Certains matériaux n'ont pas de photo.");
+  if(!ps.some(p=>/toiture|façade|extérieur/i.test((p.nom||"")+(p.niveau||"")))) alerts.push("Pensez aux extérieurs (toiture, façades, conduits).");
+  if(alerts.length) h+='<div class="notice"><b>À vérifier avant de partir</b><ul style="margin:6px 0 0;padding-left:20px">'+alerts.map(a=>'<li>'+esc(a)+'</li>').join("")+'</ul></div>';
+  h+='<div class="tablewrap"><table><thead><tr><th>N°</th><th>Pièce</th><th>Matériau</th><th>Conclusion</th></tr></thead><tbody>';
+  piecesSorted().forEach(pid=>{ const p=S.pieces[pid]; matsOf(pid).forEach(mid=>{ const m=S.mats[mid];
+    h+='<tr><td>M'+esc(m.num)+'</td><td>'+esc(p.nom)+'</td><td>'+esc(matLabel(m))+(m.description?'<br><span class="muted">'+esc(m.description)+'</span>':"")+'</td><td>'+conclPill(m)+(m.prelevNum?' '+esc(m.prelevNum):"")+(m.etat?'<br>'+esc(m.etat):"")+'</td></tr>'; }); });
+  h+='</tbody></table></div>';
+  h+='<button class="big alt" type="button" id="copyR">Copier le récap</button><pre id="recap" class="small" style="white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0" hidden></pre>';
+  const done=v.statut==="terminee";
+  h+='<button class="big" type="button" id="doneB">'+(done?"Rouvrir la visite":"Visite terminée – prête pour LICIEL")+'</button>';
+  h+='<p class="small muted">Quand la visite est terminée et que vous avez du réseau : touchez « Envoyer cette visite à l\'agent » ci-dessous, choisissez Gmail et envoyez à diagexpert78@gmail.com. L\'Agent Amiante récupère tout (textes et photos) pour remplir LICIEL.</p></div>';
+  tb.innerHTML=h;
+  tb.appendChild(toolsCard(S.visiteId));
+  $("#copyR").onclick=()=>{ const txt=recapText(v); const pre=$("#recap"); pre.textContent=txt; pre.hidden=false;
+    try{ navigator.clipboard.writeText(txt).then(()=>toast("Récap copié."),()=>{ selectPre(pre); toast("Récap affiché : sélectionnez-le pour le copier."); }); }catch(e){ selectPre(pre); } };
+  $("#doneB").onclick=()=>save(vRef(S.visiteId),{statut:done?"en_cours":"terminee",termineeLe:done?"":new Date().toISOString()});
+}
+function selectPre(pre){ const r=document.createRange(); r.selectNodeContents(pre); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+/* ---------- Navigation ---------- */
+$("#backBtn").onclick=()=>{
+  if(S.view==="piece"){ S.view="visite"; S.pieceId=null; }
+  else { S.view="list"; S.visiteId=null; unsubVisite.forEach(u=>u()); unsubVisite=[]; }
+  render(); window.scrollTo(0,0);
+};
+function render(){
+  if(!db) return;
+  if(S.view==="list") renderList();
+  else if(S.view==="visite") renderVisite();
+  else renderPiece();
+}
+
+/* ---------- Taille d'affichage (A− / A+) ---------- */
+const ZOOMS=[0.5,0.6,0.7,0.8,0.9,1,1.1,1.25];
+let zi=(window.innerWidth<500)?2:5;
+try{ const s=localStorage.getItem("ta-zoom"); if(s!==null && ZOOMS[+s]) zi=+s; }catch(e){}
+function applyZoom(){ document.documentElement.style.setProperty("--u",ZOOMS[zi]+"px"); try{ localStorage.setItem("ta-zoom",String(zi)); }catch(e){} }
+$("#zOut").onclick=()=>{ if(zi>0){ zi--; applyZoom(); } };
+$("#zIn").onclick=()=>{ if(zi<ZOOMS.length-1){ zi++; applyZoom(); } };
+applyZoom();
+
+/* ---------- Démarrage ---------- */
+(async function start(){
+  setStatus("saving","Ouverture…");
+  await LOCAL.ready;
+  db = LOCAL.db; assets = LOCAL.assets;
+  setStatus(LOCAL_memoire?"off":"ok", LOCAL_memoire?"Mémoire seule":"Prête");
+  subscribeVisites(); render();
+})();
+})();
+</script>
+<script>if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }</script>
+</body></html>
