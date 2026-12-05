@@ -394,7 +394,7 @@ function renderList(){
     b.onclick=()=>openVisite(id);
     list.appendChild(b);
   });
-  app.appendChild(toolsCard(null));
+  app.insertBefore(toolsCard(null),list);
   fab.hidden=false; fab.innerHTML='<button class="big" type="button" id="newV">+ Nouvelle visite</button>';
   $("#newV").onclick=async()=>{
     const id=newId();
@@ -432,7 +432,7 @@ function toolsCard(visiteId){
     try{ if(navigator.canShare&&navigator.canShare({files:[r.file]})){ await navigator.share({files:[r.file],title:"Terrain amiante",text:"Relevés amiante pour l'agent – à envoyer à diagexpert78@gmail.com"}); say("✔ Fichier partagé : "+r.file.name+" ("+r.nv+" visite(s), "+r.nph+" photo(s))."); return; } }
     catch(e){ if(e&&e.name==="AbortError") return; }
     download(r.file); say("✔ Fichier créé : "+r.file.name+" ("+r.nv+" visite(s), "+r.nph+" photo(s)). Il est dans Téléchargements : joignez-le à un mail pour diagexpert78@gmail.com."); };
-  const exp=document.createElement("button"); exp.type="button"; exp.className="btn"; exp.textContent="⬇ Exporter";
+  const exp=document.createElement("button"); exp.type="button"; exp.className="btn"; exp.textContent="💾 Garder une copie";
   exp.onclick=async()=>{ const r=await makeFile(visiteId); download(r.file); say("✔ Fichier créé : "+r.file.name+" ("+r.nv+" visite(s), "+r.nph+" photo(s)). Il est dans Téléchargements, tout en haut."); };
   row.append(send,exp);
   if(!visiteId){
@@ -440,11 +440,12 @@ function toolsCard(visiteId){
     inp.onchange=async()=>{ const f=inp.files[0]; inp.value=""; if(!f) return;
       try{ const r=await LOCAL.importData(JSON.parse(await f.text())); say("✔ Importé : "+r.nv+" visite(s), "+r.nph+" photo(s)."); render(); }
       catch(e){ S.toolMsg=null; info.hidden=false; info.className="notice"; info.textContent="Ce fichier n'est pas un fichier de l'appli Terrain Amiante."; } };
-    const imp=document.createElement("button"); imp.type="button"; imp.className="btn"; imp.textContent="⬆ Importer un dossier préparé";
+    const imp=document.createElement("button"); imp.type="button"; imp.className="btn primary"; imp.textContent="⬇ Ouvrir un fichier de l'agent";
     imp.onclick=()=>inp.click();
-    row.append(imp,inp);
+    row.prepend(imp); row.append(inp);
   }
-  c.append(p,row,info);
+  const ti=document.createElement("h3"); ti.textContent="Échanger avec l'agent Amiante"; ti.style.margin="0 0 6px";
+  c.append(ti,p,row,info);
   return c;
 }
 
