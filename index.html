@@ -788,5 +788,5 @@ applyZoom();
 })();
 })();
 </script>
-<script>if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }</script>
+<script>if("serviceWorker" in navigator){ var avant=!!navigator.serviceWorker.controller, recharge=false; navigator.serviceWorker.addEventListener("controllerchange",function(){ if(avant&&!recharge){ recharge=true; location.reload(); } }); navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){ r.update(); }).catch(function(){}); }</script>
 </body></html>
